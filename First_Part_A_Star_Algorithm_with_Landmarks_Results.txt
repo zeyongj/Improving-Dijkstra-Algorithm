@@ -1,200 +1,200 @@
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.950
-End node = No.412
+Starting node = No.638
+End node = No.634
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 1001.376902 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 7.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 2008.423157 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 24.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.424
-End node = No.699
+Starting node = No.421
+End node = No.116
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 7277.219593 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 405.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 1158.873834 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 23.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.138
-End node = No.535
+Starting node = No.750
+End node = No.811
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 6400.337422 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 462.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 6300.789123 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 181.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.370
-End node = No.319
+Starting node = No.30
+End node = No.504
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 2196.74753 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 45.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 4641.794289 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 53.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.640
-End node = No.613
+Starting node = No.232
+End node = No.627
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 2820.585213 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 103.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 10257.555924 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 60.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.594
-End node = No.340
+Starting node = No.412
+End node = No.828
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 4060.648605 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 168.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 4231.741902 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 62.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.933
-End node = No.981
+Starting node = No.920
+End node = No.478
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 6050.379455 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 88.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 3935.644928 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 51.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.75
-End node = No.418
+Starting node = No.367
+End node = No.128
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 1232.243621 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 28.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 1656.891362 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 8.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.786
-End node = No.531
+Starting node = No.252
+End node = No.985
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 2681.77819 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 75.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 14255.803570 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 388.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.45
-End node = No.214
+Starting node = No.393
+End node = No.24
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 2915.979787 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 61.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 929.462066 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 13.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.51
-End node = No.534
+Starting node = No.46
+End node = No.373
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 1307.422605 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 32.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 6296.392830 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 84.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.236
-End node = No.690
+Starting node = No.125
+End node = No.646
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 777.4943649 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 9.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 8395.010750 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 195.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.983
-End node = No.126
+Starting node = No.830
+End node = No.1
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 8440.642858 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 486.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 4048.505219 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 61.
+--------------------------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
-Starting node = No.836
-End node = No.562
+Starting node = No.498
+End node = No.306
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 6047.462739 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 291.
----------------------------------------------------------------------------------------
-
+The shortest distance using A* with Landmarks Algorithm is 4885.160117 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 67.
 --------------------------------------------------------------------------------------------------------
-A* with Landmarks Algorithm is in Process:
-Starting node = No.130
-End node = No.285
-
-A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 6034.150157 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 166.
----------------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------------------------------
-A* with Landmarks Algorithm is in Process:
-Starting node = No.868
-End node = No.305
-
-A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 1911.236432 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 65.
----------------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------------------------------
-A* with Landmarks Algorithm is in Process:
-Starting node = No.747
-End node = No.304
-
-A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 6678.788619 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 336.
----------------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------------------------------
-A* with Landmarks Algorithm is in Process:
-Starting node = No.935
-End node = No.454
-
-A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 2986.84258 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 186.
----------------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------------------------------
-A* with Landmarks Algorithm is in Process:
-Starting node = No.601
-End node = No.933
-
-A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 8496.626595 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 622.
----------------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------------------------------
 A* with Landmarks Algorithm is in Process:
 Starting node = No.385
-End node = No.109
+End node = No.703
 
 A* with Landmarks Algorithm's Results: 
-The shortest distance using A* with landmarks Algorithm is 1715.042405 meters.
-The number of verticies that A* with landmarks Algorithm has visited is 16.
----------------------------------------------------------------------------------------
+The shortest distance using A* with Landmarks Algorithm is 7139.769532 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 284.
+--------------------------------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------------------------------
+A* with Landmarks Algorithm is in Process:
+Starting node = No.31
+End node = No.162
+
+A* with Landmarks Algorithm's Results: 
+The shortest distance using A* with Landmarks Algorithm is 4298.561270 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 105.
+--------------------------------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------------------------------
+A* with Landmarks Algorithm is in Process:
+Starting node = No.807
+End node = No.1000
+
+A* with Landmarks Algorithm's Results: 
+The shortest distance using A* with Landmarks Algorithm is 4625.973413 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 141.
+--------------------------------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------------------------------
+A* with Landmarks Algorithm is in Process:
+Starting node = No.994
+End node = No.630
+
+A* with Landmarks Algorithm's Results: 
+The shortest distance using A* with Landmarks Algorithm is 1915.684545 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 26.
+--------------------------------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------------------------------
+A* with Landmarks Algorithm is in Process:
+Starting node = No.367
+End node = No.407
+
+A* with Landmarks Algorithm's Results: 
+The shortest distance using A* with Landmarks Algorithm is 681.453960 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 8.
+--------------------------------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------------------------------
+A* with Landmarks Algorithm is in Process:
+Starting node = No.448
+End node = No.305
+
+A* with Landmarks Algorithm's Results: 
+The shortest distance using A* with Landmarks Algorithm is 6101.877315 meters.
+The number of vertices that A* with Landmarks Algorithm has visited is 68.
+--------------------------------------------------------------------------------------------------------
 

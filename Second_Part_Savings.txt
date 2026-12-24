@@ -1,26 +1,25 @@
 --------------------------------------------------------------------------------------------------------
+Seed of the random queries: 307
+Queries with a path: 20 out of 20
+Landmarks: No.637 No.472 No.602
+--------------------------------------------------------------------------------------------------------
 Saving on nodes
 Given:
-Dijkstra discovered an average of 413.25 nodes.
-A* discovered an average of 144.45 nodes.
-A* with landmarks discovered an average of 182.55 nodes.
+Dijkstra visited an average of 482.50 nodes.
+A* visited an average of 209.15 nodes.
+A* with Landmarks visited an average of 95.10 nodes.
 
 We can determine that: 
-When using A* algorithm instead of Dijkstra Algorithm, saving on nodes is 268.8 nodes.
-When using A* with landmark algorithm instead of Dijkstra Algorithm, saving on nodes is 230.7 nodes.
+When using A* Algorithm instead of Dijkstra Algorithm, saving on nodes is 273.35 nodes (56.65%).
+When using A* with Landmarks Algorithm instead of Dijkstra Algorithm, saving on nodes is 387.40 nodes (80.29%).
 
 --------------------------------------------------------------------------------------------------------
-Saving on distances
-Given:
-Dijkstra discovered an average of 4051.65 meters.
-A* discovered an average of 4051.65 meters.
-A* with landmarks discovered an average of 4051.65 meters.
-
-We can determine that: 
-When using A* algorithm instead of Dijkstra Algorithm, saving on nodes is 0 meters.
-When using A* with landmark algorithm instead of Dijkstra Algorithm, saving on nodes is 0 meters.
+Shortest distances
+Dijkstra found an average distance of 4888.27 meters.
+A* found an average distance of 4888.27 meters.
+A* with Landmarks found an average distance of 4888.27 meters.
 
 --------------------------------------------------------------------------------------------------------
-We can come to a conclusion that all these algorithms does not change the distance of shortest path, but the total number of vistied nodes.
+All the algorithms found the same shortest distance for every query. They only differ in the number of visited nodes.
 --------------------------------------------------------------------------------------------------------
 THIS IS THE END OF THE PROJECT OF CMPT 307-D100: DATA STRUCTURES AND ALGORITHMS.
