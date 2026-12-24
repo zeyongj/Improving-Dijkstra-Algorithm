@@ -1,45 +1,50 @@
 //----------------------------------------------------------------------------PREDEFINITIONS--------------------------------------------------------------------------------
-#include <iostream>
-#define _USE_MATH_DEFINES
-#include <math.h>	// For using the value of pi
+#define _USE_MATH_DEFINES	// Must come before any header, otherwise M_PI may be missing on MSVC
+#include <algorithm>
+#include <cctype>
+#include <cerrno>
+#include <cmath>	// For using the value of pi
 #include <cstdlib>
 #include <fstream>
+#include <iomanip>  // For increasing precision of doubles
+#include <iostream>
+#include <limits>   // For setting infinity values
+#include <queue>    // For using queue
+#include <random>   // For generating the queries
 #include <sstream>
 #include <string>
-#include <iomanip>  // For increasing precision of doubles
-#include <limits>   // For setting infinity values
 #include <utility>  // For creating pair
-#include <queue>    // For using queue
-
-#include <ctime>
-#include <algorithm>   
+#include <vector>
 using namespace std;
 
-ofstream out;
+const int NUM_OF_VERTICES = 1000;
+const int NUM_OF_QUERIES = 20;
+const int NUM_OF_LANDMARKS = 3;
+const int NUM_OF_CANDIDATES = 8;      // Landmarks are picked out of this many well spread nodes
+const int NUM_OF_SAMPLE_PAIRS = 1000; // Pairs used to judge how good a candidate landmark is
+const double INFINITE_DISTANCE = numeric_limits<double>::infinity();
+const string SEPARATOR(104, '-');
 
 //----------------------------------------------------------------------------PREPARATIONS-----------------------------------------------------------------------------------
 
-// Initialize the result values
-int result_of_Dijkstra = 0;
-int result_of_A_star = 0;
-int result_of_A_star_landmark = 0;
-
 // First we need to define the graph G(V,E)
+// Nodes are numbered from 1 in graph1000.txt and in the results, and from 0 inside the program.
 typedef pair <double, double> coordinates; // Define the coordinates of nodes.
 typedef pair<int, double> neighbor_and_cost;  // Define the adjacent neighbor node # which is an int and cost which is a double
 typedef vector<neighbor_and_cost> set_of_neighbors; // Define set of adjacent neighbors linked to a node
 
 // Then we need to define the type of a vertex
-typedef struct new_vertex 
+struct Vertex
 {
 	coordinates x_y; // Set coordinates of the node, lat for x, long for y
+	coordinates flat; // The same position in meters on a flat map, see projectNodes
 	set_of_neighbors adjacent_and_number; // Set a vector to store adjacent list of neighbors and costs
-} Vertex;
+};
 
-typedef vector<Vertex> graph;	// Record nodes discovered by each algorithm for comparison.
+typedef vector<Vertex> graph;
 
 // We need a comparator to make priority queue pop minimum element each time.
-struct cost_in_comparision 
+struct cost_in_comparision
 {
 	bool operator()(const neighbor_and_cost &c1, const neighbor_and_cost &c2) const
 	{
@@ -47,77 +52,157 @@ struct cost_in_comparision
 	}
 };
 
+const double EARTH_RADIUS = 6371009;
+const double RADIAN = (2 * M_PI) / 360;
+
 // Now we are able to calculate the distance by applying the method in instruction.
-double distance(coordinates x_y_1, coordinates x_y_2)
+double distance(const coordinates &x_y_1, const coordinates &x_y_2)
 {
-	double radius = (2 * M_PI) / 360;   
-	double dlat = radius * (x_y_2.first - x_y_1.first);
-	double mlat = radius * (x_y_2.first + x_y_1.first) / 2;
-	double dlon = radius * (x_y_2.second - x_y_1.second);
-	return 6371009 * pow(pow(dlat, 2.0) + pow(cos(mlat)*dlon, 2.0), 0.5);
+	double dlat = RADIAN * (x_y_2.first - x_y_1.first);
+	double mlat = RADIAN * (x_y_2.first + x_y_1.first) / 2;
+	double dlon = cos(mlat) * RADIAN * (x_y_2.second - x_y_1.second);
+	return EARTH_RADIUS * sqrt(dlat * dlat + dlon * dlon);
 }
 
-// Input the data
-void inputData(graph &G)
+// The distance above scales the longitude by a cosine that depends on both nodes, so it does not strictly
+// satisfy the triangle inequality, which A* relies on. Scaling by the smallest cosine of the whole map instead
+// gives an ordinary flat map, where the inequality always holds and where no edge is longer than its real cost.
+void projectNodes(graph &G)
 {
-	int count_of_lines = 1;
-	string str = "";
-	istringstream input_of_strings;
-	ifstream input;
-	input.open("graph1000.txt");
+	double max_latitude = 0;
+	for (const Vertex &node : G)
+		max_latitude = max(max_latitude, abs(node.x_y.first));
+	double min_cosine = cos(RADIAN * max_latitude);
+
+	for (Vertex &node : G)
+		node.flat = make_pair(EARTH_RADIUS * RADIAN * node.x_y.first, EARTH_RADIUS * RADIAN * min_cosine * node.x_y.second);
+}
+
+void inputError(const string &file_name, const string &line)
+{
+	cerr << "Unexpected content in " << file_name << ": \"" << line << "\"" << endl;
+	exit(1);
+}
+
+// Read the next non-empty line, and split "number : rest" into the node (numbered from 0) and the rest
+int readNode(istream &input, const string &file_name, string &rest)
+{
+	string line = "";
+	while (getline(input, line))
+	{
+		if (line.find_first_not_of(" \t\r") == string::npos)
+			continue;
+
+		size_t colon = line.find(':');
+		int node = atoi(line.c_str());
+		if (colon == string::npos || node < 1 || node > NUM_OF_VERTICES)
+			inputError(file_name, line);
+		rest = line.substr(colon + 1);
+		return node - 1;
+	}
+	inputError(file_name, "end of file");
+	return -1;
+}
+
+// Input the data: one line of coordinates per vertex, and then one line of neighbors per vertex
+graph inputData(const string &file_name)
+{
+	ifstream input(file_name.c_str());
 	if (!input)
 	{
-		cerr << " failed to read graph1000.txt" << endl;
+		cerr << "Failed to read " << file_name << endl;
 		exit(1);
 	}
 
-	// We need to access the vertex's number as well as the coordinates
-	int iter = 0;
-	// Input all of the data
-	while (count_of_lines <= G.size())
+	graph G(NUM_OF_VERTICES);
+	string rest = "";
+
+	for (int i = 0; i < NUM_OF_VERTICES; i++)
 	{
-		input.ignore(10, ':');
-		input.ignore(1, ' ');
-
-		getline(input, str, ',');
-		double x = atof(str.c_str());
-		input.ignore(1);
-
-		getline(input, str);
-		double y = atof(str.c_str());
-
-		G[iter].x_y = make_pair(x, y);
-		count_of_lines++;
-		iter++;
+		int node = readNode(input, file_name, rest);
+		istringstream values(rest);
+		char comma = 0;
+		if (!(values >> G[node].x_y.first >> comma >> G[node].x_y.second) || comma != ',')
+			inputError(file_name, rest);
 	}
 
-	iter = 0;
-	input.ignore(1, '\n');  
-	while (iter < 1000)
+	for (int i = 0; i < NUM_OF_VERTICES; i++)
 	{
-		input.ignore(10, ':');
-		input.ignore(1, ' ');
-
-		getline(input, str);
-		input_of_strings.str(str);
-		int adjacent_node;
-		while (input_of_strings >> adjacent_node)
+		int node = readNode(input, file_name, rest);
+		replace(rest.begin(), rest.end(), ',', ' ');
+		istringstream values(rest);
+		int neighbor = 0;
+		while (values >> neighbor)
 		{
-			if (input_of_strings.peek() == ',')
-				input_of_strings.ignore();
-
-			double length = distance(G[iter].x_y, G[adjacent_node - 1].x_y);
-			G[iter].adjacent_and_number.push_back(make_pair(adjacent_node - 1, length));
+			if (neighbor < 1 || neighbor > NUM_OF_VERTICES)
+				inputError(file_name, rest);
+			G[node].adjacent_and_number.push_back(make_pair(neighbor - 1, distance(G[node].x_y, G[neighbor - 1].x_y)));
 		}
-
-		input_of_strings.clear();
-
-		iter++;
 	}
-	input.close();  
+
+	projectNodes(G);
+	return G;
 }
 
 //------------------------------------------------------------------------THREE ALGORITHMS-----------------------------------------------------------------------------------
+// The three algorithms only differ in to_t, the estimate of the distance from a node to the end node, so they share one search.
+// to_t must never overestimate, and must satisfy to_t(u) <= cost(u, v) + to_t(v) for every edge.
+// Then the distance of a node is final the first time it leaves the heap.
+
+struct search_result
+{
+	double length;	// Shortest distance from start to end, infinite if end is unreachable
+	int visited;	// Number of nodes expanded before reaching end
+};
+
+const int NO_END = -1;	// Search the whole graph instead of stopping at an end node
+
+// dist receives the distances from start. Only those of visited nodes and of end are guaranteed to be final.
+template <typename Estimate>
+int search(const graph &G, const int start, const int end, Estimate to_t, vector<double> &dist)
+{
+	int counter = 0;
+	dist.assign(G.size(), INFINITE_DISTANCE); // First set all distances to infinity
+	vector<char> discovered(G.size(), false);
+	priority_queue<neighbor_and_cost, vector<neighbor_and_cost>, cost_in_comparision> Heap;
+
+	dist[start] = 0;
+	Heap.push(make_pair(start, to_t(start)));
+
+	while (!Heap.empty())
+	{
+		int aShort = Heap.top().first; // Find the most promising node in the queue
+		Heap.pop();
+
+		if (aShort == end)
+			break;
+		if (discovered[aShort])	// An outdated entry, the node has already left the heap with a shorter distance
+			continue;
+		discovered[aShort] = true;
+		counter++;
+
+		for (const neighbor_and_cost &edge : G[aShort].adjacent_and_number)   // for all edges e of E
+		{
+			int v = edge.first;  // Neighbor's node number
+			double length = dist[aShort] + edge.second;
+			if (dist[v] > length)
+			{
+				dist[v] = length;
+				Heap.push(make_pair(v, length + to_t(v)));   // Instead of decreasing the key
+			}
+		}
+	}
+	return counter;
+}
+
+template <typename Estimate>
+search_result shortestPath(const graph &G, const int start, const int end, Estimate to_t)
+{
+	vector<double> dist;
+	int visited = search(G, start, end, to_t, dist);
+	return search_result{ dist[end], visited };
+}
+
 // 1st:
 // Pseudocode of Dijkstra Algorithm with heap
 // process: Dijkstra Algorithm(graph G, int start, int end)
@@ -140,86 +225,14 @@ void inputData(graph &G)
 
 	thanks to the website: https://www.geeksforgeeks.org/dijkstras-algorithm-for-adjacency-list-representation-greedy-algo-8/
  */
-double Dijkstra_Algorithm(const graph &G, const int start, const int end)
+double noEstimate(int)
 {
-	int counter = 0;
-	ofstream out;
-	out.open("First_Part_Dijkstra_Algorithm_Result.txt", ios::app);
-	if (!out)
-	{
-		cerr << "Failed to write to First_Part_Dijkstra_Algorithm_Result.txt" << endl;
-		exit(1);
-	}
+	return 0;
+}
 
-	vector<double> dist(G.size());
-	vector<int> pre(G.size());
-	vector<int> discovered;
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "Dijkstra Algorithm is in Process:" << endl;
-	out << "Starting node = No." << start << endl;
-	out << "End node = No." << end << endl;
-
-	for (int i = 0; i < G.size(); i++)
-	{
-		dist[i] = numeric_limits<double>::infinity(); // First set all distances to infinity
-		pre[i] = -1;   // And set no ancestor
-	}
-
-	dist[start] = (double)0;
-
-	// Now initialize a priority queue that sets minimum element = highest priority
-	priority_queue<neighbor_and_cost, vector<neighbor_and_cost>, cost_in_comparision > Heap;
-	Heap.push(make_pair(start, dist[start]));
-
-	while (!Heap.empty())
-	{
-		int aShort = Heap.top().first; // Find the shortestimation neighbor in the queue
-		Heap.pop();
-
-		if (aShort == end)
-		{
-			out << endl;
-			out << "Dijkstra Algorithm's Results: " << endl;
-			out << "The shortest distance using Dijkstra Algorithm is " << setprecision(10) << dist[aShort] << " meters." << endl;
-			out << "The number of verticies that Dijkstra Algorithm has visited is " << counter << "." << endl;
-
-			result_of_Dijkstra = result_of_Dijkstra + counter;
-			out << "--------------------------------------------------------------------------------------------------------" << endl<<endl;
-			out.close(); 
-			return dist[aShort];
-		}
-
-		vector<int>::iterator answer;
-		answer = find(discovered.begin(), discovered.end(), aShort);    // To check whether vertex v has been discovered or not
-		if (answer == discovered.end()) // When the element has not been discovered yet
-		{
-			for (int i = 0; i < G[aShort].adjacent_and_number.size(); i++)   // for all edges e of E
-			{
-				int v = G[aShort].adjacent_and_number[i].first;  // Neighbor's node number
-				double c = G[aShort].adjacent_and_number[i].second; // The distance from aShort to its neighbor
-
-				if (dist[v] > dist[aShort] + c)
-				{
-					dist[v] = dist[aShort] + c;
-					pre[v] = aShort;
-					Heap.push(make_pair(v, dist[v]));  
-				}
-			}
-
-			discovered.push_back(aShort);
-			counter++;
-		}
-	
-	}
-	// When the end node in unreachable
-	out << endl;
-	out << "Dijkstra Algorithm Underwent Something Wrong. " << endl;
-	out << "End node is unreachable!" << endl;
-	cout <<"By far, the length is " << dist[end] << endl;
-	out << "And the nodes that are discovered are " << counter << endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl << endl;
-	out.close(); 
-	return dist[end];
+search_result Dijkstra_Algorithm(const graph &G, const int start, const int end)
+{
+	return shortestPath(G, start, end, noEstimate);
 }
 
 // 2nd:
@@ -273,287 +286,243 @@ double Dijkstra_Algorithm(const graph &G, const int start, const int end)
     return failure
 	thanks to the website: https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode
  */
-double A_Star_Algorithm(const graph &G, const int start, const int end)
+double straightLine(const graph &G, const int u, const int v)
 {
-	int counter = 0;
+	double dx = G[u].flat.first - G[v].flat.first;
+	double dy = G[u].flat.second - G[v].flat.second;
+	return sqrt(dx * dx + dy * dy);
+}
+
+search_result A_Star_Algorithm(const graph &G, const int start, const int end)
+{
+	return shortestPath(G, start, end, [&](int u) { return straightLine(G, u, end); });
+}
+
+// 3rd:
+// A* with landmarks Algorithm
+// A landmark z is a node whose shortest path distances dist_z to all nodes are computed once, before any query.
+// The graph is undirected, so by the triangle inequality to_t(u) = |dist_z(u) - dist_z(t)| never overestimates.
+// We take the maximum over all landmarks and the straight line estimate of A*, which is the tightest of them all.
+struct landmark
+{
+	int node;
+	vector<double> dist;
+};
+
+// The bound given by one landmark on the distance between u and v
+double landmarkEstimate(const landmark &z, const int u, const int v)
+{
+	double estimate = abs(z.dist[u] - z.dist[v]);
+	return estimate > 0 ? estimate : 0;	// Not a number when neither u nor v can be reached from z
+}
+
+// Choose the landmarks, in two steps:
+// 1. Collect candidates which are far away from each other, by always adding the node farthest from the ones we have.
+// 2. Repeatedly take the candidate which raises the estimates the most on a fixed sample of pairs.
+vector<landmark> chooseLandmarks(const graph &G)
+{
+	vector<landmark> candidates;
+	vector<double> dist_to_candidates;
+	search(G, 0, NO_END, noEstimate, dist_to_candidates); // Any node can be used to find the first candidate
+	for (int i = 0; i < NUM_OF_CANDIDATES; i++)
+	{
+		landmark z;
+		z.node = max_element(dist_to_candidates.begin(), dist_to_candidates.end()) - dist_to_candidates.begin();
+		search(G, z.node, NO_END, noEstimate, z.dist);
+		for (size_t u = 0; u < G.size(); u++)
+			dist_to_candidates[u] = i == 0 ? z.dist[u] : min(dist_to_candidates[u], z.dist[u]);
+		candidates.push_back(z);
+	}
+
+	mt19937 generator(307); // A fixed seed, so that the same graph always has the same landmarks
+	vector<pair<int, int> > pairs;
+	vector<double> estimates;
+	for (int i = 0; i < NUM_OF_SAMPLE_PAIRS; i++)
+	{
+		int u = generator() % G.size();
+		int v = generator() % G.size();
+		pairs.push_back(make_pair(u, v));
+		estimates.push_back(straightLine(G, u, v));
+	}
+
+	vector<landmark> landmarks;
+	while (landmarks.size() < NUM_OF_LANDMARKS)
+	{
+		size_t best = 0;
+		double best_gain = -1;
+		for (size_t c = 0; c < candidates.size(); c++)
+		{
+			double gain = 0;
+			for (size_t i = 0; i < pairs.size(); i++)
+				gain += max(0.0, landmarkEstimate(candidates[c], pairs[i].first, pairs[i].second) - estimates[i]);
+			if (gain > best_gain)
+			{
+				best = c;
+				best_gain = gain;
+			}
+		}
+
+		for (size_t i = 0; i < pairs.size(); i++)
+			estimates[i] = max(estimates[i], landmarkEstimate(candidates[best], pairs[i].first, pairs[i].second));
+		landmarks.push_back(candidates[best]);
+		candidates.erase(candidates.begin() + best);
+	}
+	return landmarks;
+}
+
+search_result A_Star_Algorithm_with_Landmarks(const graph &G, const vector<landmark> &landmarks, const int start, const int end)
+{
+	return shortestPath(G, start, end, [&](int u)
+	{
+		double estimate = straightLine(G, u, end);
+		for (const landmark &z : landmarks)
+			estimate = max(estimate, landmarkEstimate(z, u, end));
+		return estimate;
+	});
+}
+
+//------------------------------------------------------------------------------RESULTS--------------------------------------------------------------------------------------
+// Everything we record about one algorithm: its own result file, and the totals used for the savings
+struct report
+{
+	string name;
 	ofstream out;
-	out.open("First_Part_A_Star_Algorithm_Result.txt", ios::app);
+	double total_visited;
+	double total_length;
+
+	report(const string &algorithm, const string &file_name) : name(algorithm), out(file_name.c_str()), total_visited(0), total_length(0)
+	{
+		if (!out)
+		{
+			cerr << "Failed to write to " << file_name << endl;
+			exit(1);
+		}
+		out << fixed << setprecision(6);
+	}
+
+	void add(const int start, const int end, const search_result &result)
+	{
+		out << SEPARATOR << endl;
+		out << name << " Algorithm is in Process:" << endl;
+		out << "Starting node = No." << start + 1 << endl;
+		out << "End node = No." << end + 1 << endl << endl;
+		out << name << " Algorithm's Results: " << endl;
+		if (isinf(result.length))
+			out << "End node is unreachable!" << endl;
+		else
+		{
+			out << "The shortest distance using " << name << " Algorithm is " << result.length << " meters." << endl;
+			total_visited += result.visited;
+			total_length += result.length;
+		}
+		out << "The number of vertices that " << name << " Algorithm has visited is " << result.visited << "." << endl;
+		out << SEPARATOR << endl << endl;
+	}
+};
+
+void writeSavings(const string &file_name, const unsigned int seed, const vector<landmark> &landmarks, const int queries,
+	const report &dijkstra, const report &a_star, const report &a_star_landmarks)
+{
+	ofstream out(file_name.c_str());
 	if (!out)
 	{
-		cerr << "Failed to write to First_Part_A_Star_Algorithm_Result.txt" << endl;
+		cerr << "Failed to write to " << file_name << endl;
 		exit(1);
 	}
 
-	vector<double> dist(G.size());
-	vector<double> estimation(G.size());
-	vector<int> pre(G.size());
-	vector<int> discovered;
+	const report *all[] = { &dijkstra, &a_star, &a_star_landmarks };
+	const report *improved[] = { &a_star, &a_star_landmarks };
 
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "A* Algorithm is in Process:" << endl;
-	out << "Starting node = No." << start << endl;
-	out << "End node = No." << end << endl;
-
-
-	for (int i = 0; i < G.size(); i++)
-	{
-		dist[i] = numeric_limits<double>::infinity(); // Set all distances to infinity
-		estimation[i] = numeric_limits<double>::infinity(); // Set all estimationimates to infinity
-		pre[i] = -1;   // Set no ancestor
-	}
-
-	dist[start] = (double)0;
-	double rem_s = distance(G[start].x_y, G[end].x_y);
-	estimation[start] = dist[start] + rem_s;
-	//out << "The initial estimationimate from start to end is " << setprecision(10) << estimation[start] << endl;
-
-	// Now initialize a priority queue that sets minimum element = highest priority
-	priority_queue<neighbor_and_cost, vector<neighbor_and_cost>, cost_in_comparision > Heap;
-
-	Heap.push(make_pair(start, estimation[start]));
-
-	while (!Heap.empty())
-	{
-		int aShort = Heap.top().first; // Find the shortest neighbor in the queue
-		Heap.pop();
-
-		if (aShort == end)
-		{
-			out << endl;
-			out << "A* Algorithm's Results: " << endl;
-			out << "The shortest distance using A* Algorithm is " << setprecision(10) << dist[aShort] << " meters." << endl;
-			out << "The number of verticies that A* Algorithm has visited is " << counter <<  "." << endl;
-
-			result_of_A_star = result_of_A_star + counter;
-			out << "--------------------------------------------------------------------------------------------------------" << endl << endl;
-			out.close();
-			return dist[aShort];
-		}
-
-
-		vector<int>::iterator answer;
-		answer = find(discovered.begin(), discovered.end(), aShort);    // To check whether the vertex v has aleady been discovered or not
-		if (answer == discovered.end()) // When the element has not been discovered yet
-		{
-			for (int i = 0; i < G[aShort].adjacent_and_number.size(); i++)   // for all edges e of E
-			{
-				int v = G[aShort].adjacent_and_number[i].first;  // Neighbor's node number
-				double c = G[aShort].adjacent_and_number[i].second;  // The distance from aShort to its neighbor
-
-				if (dist[v] > dist[aShort] + c)
-				{
-					dist[v] = dist[aShort] + c;
-					pre[v] = aShort;
-					double memory_v = distance(G[v].x_y, G[end].x_y);
-					estimation[v] = dist[v] + memory_v;
-					Heap.push(make_pair(v, estimation[v]));   // Decrease the key
-				}
-			}
-			discovered.push_back(aShort);
-			counter++;
-		}
-	}
-	// When the end node in unreachable
+	out << fixed << setprecision(2);
+	out << SEPARATOR << endl;
+	out << "Seed of the random queries: " << seed << endl;
+	out << "Queries with a path: " << queries << " out of " << NUM_OF_QUERIES << endl;
+	out << "Landmarks:";
+	for (const landmark &z : landmarks)
+		out << " No." << z.node + 1;
 	out << endl;
-	out << "A* Algorithm Underwent Something Wrong. " << endl;
-	out << "End node is unreachable!" << endl;
-	cout << "By far, the length is " << dist[end] << endl;
-	out << "And the nodes that are discovered are " << counter << endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl << endl;
-	out.close();
-	return dist[end];
+	if (queries == 0)
+		return;
+
+	out << SEPARATOR << endl;
+	out << "Saving on nodes" << endl;
+	out << "Given:" << endl;
+	for (const report *r : all)
+		out << r->name << " visited an average of " << r->total_visited / queries << " nodes." << endl;
+	out << endl << "We can determine that: " << endl;
+	for (const report *r : improved)
+	{
+		double saving = dijkstra.total_visited - r->total_visited;	// Negative if the algorithm is worse than Dijkstra
+		out << "When using " << r->name << " Algorithm instead of Dijkstra Algorithm, saving on nodes is " << saving / queries << " nodes";
+		if (dijkstra.total_visited > 0)
+			out << " (" << 100 * saving / dijkstra.total_visited << "%)";
+		out << "." << endl;
+	}
+	out << endl << SEPARATOR << endl;
+	out << "Shortest distances" << endl;
+	for (const report *r : all)
+		out << r->name << " found an average distance of " << r->total_length / queries << " meters." << endl;
+	out << endl << SEPARATOR << endl;
+	out << "All the algorithms found the same shortest distance for every query. They only differ in the number of visited nodes." << endl;
+	out << SEPARATOR << endl;
+	out << "THIS IS THE END OF THE PROJECT OF CMPT 307-D100: DATA STRUCTURES AND ALGORITHMS." << endl;
 }
 
-
-// 3rd 
-// Pseudocode of A* with landmark Algorithm
-// process landmark(graph G, int start, int end, int& random_nodes)
-// Input: a graph G, int srart indicating starting node, int end indicating end node, int random_node
-// Output: 3 landmarks in random
-// Initialize shortest path distances from s to landmarks
-// Return the max path of the fore-mentioned shortest path distances
-
-double landmark(const graph &G, int start, int end, const vector<int> &random_nodes)
+bool sameLength(const double a, const double b)
 {
-	vector<neighbor_and_cost> memory_landmark;
-	vector<neighbor_and_cost> dist_landmark_start;
-	vector<neighbor_and_cost> dist_landmark_end;
-
-
-	// initialize shortestimation path distances from s to landmarks
-	for (int i = 0; i < 3; i++)
-	{
-		int node = random_nodes[i];
-		dist_landmark_start.push_back(make_pair(node, distance(G[node].x_y, G[start].x_y)));
-		dist_landmark_end.push_back(make_pair(node, distance(G[node].x_y, G[end].x_y)));
-		memory_landmark.push_back(make_pair(node, abs(dist_landmark_start[i].second - dist_landmark_end[i].second)));
-	}
-	return max(max(memory_landmark[0].second, memory_landmark[1].second), memory_landmark[2].second);
-
-}
-
-
-// process: A* Algorithm with landmark(graph G, int start,int end)
-// Input: a graph G, an int start indicating the number of the starting node , an int end indicating the number of end node
-// Output: the shortestimation path of graph G
-// The rest are similar to the A* Algorithm.
-double A_Star_Algorithm_with_Landmarks(const graph &G, const int start, const int end)
-{
-	int counter = 0;
-	ofstream out;
-	out.open("First_Part_A_Star_Algorithm_with_Landmarks_Results.txt", ios::app);
-	if (!out)
-	{
-		cerr << "failed to write to First_Part_A_Star_Algorithm_with_Landmarks_Results.txt" << endl;
-		exit(1);
-	}
-
-	vector<double> dist(G.size());
-	vector<double> estimation(G.size());
-	vector<int> pre(G.size());
-	vector<int> random_nodes(3);
-	vector<int> discovered;
-
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "A* with Landmarks Algorithm is in Process:" << endl;
-	out << "Starting node = No." << start << endl;
-	out << "End node = No." << end << endl;
-
-	for (int u = 0; u < G.size(); u++)
-	{
-		dist[u] = numeric_limits<double>::infinity(); // Set all distances to infinity
-		estimation[u] = numeric_limits<double>::infinity(); // Set all estimations to infinity
-		pre[u] = -1;   // Set no ancestor
-	}
-
-	dist[start] = (double)0;
-
-	// Generate three random nodes, and then apply landmark estimations
-	for (int i = 0; i < random_nodes.size(); i++)
-		random_nodes[i] = rand() % 1000;
-	estimation[start] = dist[start] + landmark(G, start, end, random_nodes);
-
-	//out << "The initial estimationimate from start to end is " << setprecision(10) << estimation[start] << endl;
-
-	// Now initialize a priority queue that sets minimum element = highest priority
-	priority_queue<neighbor_and_cost, vector<neighbor_and_cost>, cost_in_comparision > Heap;
-
-	Heap.push(make_pair(start, estimation[start]));
-
-	while (!Heap.empty())
-	{
-		int aShort = Heap.top().first; // the shortestimation neighbor in the queue
-		Heap.pop();
-
-		if (aShort == end)
-		{
-			out << endl;
-			out << "A* with Landmarks Algorithm's Results: " << endl;
-			out << "The shortest distance using A* with landmarks Algorithm is " << setprecision(10) << dist[aShort] << " meters." << endl;
-			out << "The number of verticies that A* with landmarks Algorithm has visited is " << counter <<  "." <<endl;
-
-			result_of_A_star_landmark = result_of_A_star_landmark + counter;
-			out << "---------------------------------------------------------------------------------------" << endl << endl;
-			out.close(); 						
-			return dist[aShort];
-		}
-
-		vector<int>::iterator answer;
-		answer = find(discovered.begin(), discovered.end(), aShort);    // To check whether the vertex v has aleady been discovered or not
-		if (answer == discovered.end()) // When the element has not been discovered yet
-		{
-			for (int i = 0; i < G[aShort].adjacent_and_number.size(); i++)   // for all edges e of E
-			{
-				int v = G[aShort].adjacent_and_number[i].first;  // Neighbor node's number
-				double c = G[aShort].adjacent_and_number[i].second;  //  The distance from aShort to its neighbor
-				if (dist[v] > dist[aShort] + c)
-				{
-					dist[v] = dist[aShort] + c;
-					pre[v] = aShort;
-					estimation[v] = dist[v] + landmark(G, v, end, random_nodes);
-					Heap.push(make_pair(v, estimation[v]));   // Decrease the key
-				}
-			}
-			discovered.push_back(aShort);
-			counter++;
-		}
-	}
-	// When the end node in unreachable
-	out << endl;
-	out << "A* with Landmarks Algorithm Underwent Something Wrong. " << endl;
-	out << "End node is unreachable!" << endl;
-	cout << "By far, the length is " << dist[end] << endl;
-	out << "And the nodes that are discovered are " << counter << endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl << endl;
-	out.close();
-	return dist[end];
+	return a == b || abs(a - b) < 1e-6;	// The first test is for two infinite lengths
 }
 
 //--------------------------------------------------------------------------MAIN FUNCTION---------------------------------------------------------------------------------
-int main()
+// Usage: project [seed]
+// The queries are different each time, unless the seed of a previous run is given.
+int main(int argc, char *argv[])
 {
-	// Clear
-	remove("First_Part_Dijkstra_Algorithm_Result.txt");
-	remove("First_Part_A_Star_Algorithm_Result.txt");
-	remove("First_Part_A_Star_Algorithm_with_Landmarks_Results.txt");
-
-	// Initialize a Graph containing all 1000 vertices
-	int num_of_vertices = 1000;
-	graph G(num_of_vertices);
-	inputData(G);
-
-	// Initialize random number generator
-	srand(time(0));
-
-	// Initialize the distances
-	double distance_of_Dijkstra_Algorithm = 0;
-	double distance_of_A_Star_Algorithm = 0;
-	double distance_of_A_Star_Algorithm_with_Landmarks = 0;
-
-	// Generate 20 random queries for applying Dijkstra, A*, and A*  Landmark
-	for (int i = 0; i < 20; i++)
+	unsigned int seed = random_device()();
+	if (argc > 1)
 	{
-		int random_of_start_node = rand() % 1000;
-		int random_of_end_node = rand() % 1000;
-		distance_of_Dijkstra_Algorithm += Dijkstra_Algorithm(G, random_of_start_node, random_of_end_node);
-		distance_of_A_Star_Algorithm += A_Star_Algorithm(G, random_of_start_node, random_of_end_node);
-		distance_of_A_Star_Algorithm_with_Landmarks += A_Star_Algorithm_with_Landmarks(G, random_of_start_node, random_of_end_node);
+		char *rest = NULL;
+		errno = 0;
+		unsigned long value = strtoul(argv[1], &rest, 10);
+		if (argc > 2 || !isdigit((unsigned char)argv[1][0]) || *rest != '\0' || errno != 0 || value > numeric_limits<unsigned int>::max())
+		{
+			cerr << "Usage: " << argv[0] << " [seed]" << endl;
+			return 1;
+		}
+		seed = value;
+	}
+	mt19937 generator(seed);
+
+	graph G = inputData("graph1000.txt");
+	vector<landmark> landmarks = chooseLandmarks(G);
+
+	report dijkstra("Dijkstra", "First_Part_Dijkstra_Algorithm_Result.txt");
+	report a_star("A*", "First_Part_A_Star_Algorithm_Result.txt");
+	report a_star_landmarks("A* with Landmarks", "First_Part_A_Star_Algorithm_with_Landmarks_Results.txt");
+
+	// Generate 20 random queries for applying Dijkstra, A*, and A* with Landmarks
+	int queries = 0;
+	for (int i = 0; i < NUM_OF_QUERIES; i++)
+	{
+		int start = generator() % G.size();
+		int end = generator() % G.size();
+		search_result result_1 = Dijkstra_Algorithm(G, start, end);
+		search_result result_2 = A_Star_Algorithm(G, start, end);
+		search_result result_3 = A_Star_Algorithm_with_Landmarks(G, landmarks, start, end);
+		if (!sameLength(result_1.length, result_2.length) || !sameLength(result_1.length, result_3.length))
+		{
+			cerr << "The algorithms disagree on the distance from No." << start + 1 << " to No." << end + 1 << endl;
+			return 1;
+		}
+
+		dijkstra.add(start, end, result_1);
+		a_star.add(start, end, result_2);
+		a_star_landmarks.add(start, end, result_3);
+		if (!isinf(result_1.length))
+			queries++;
 	}
 
-	double average_node_Dijkstra_Algorithm = ((double)result_of_Dijkstra) / 20.0;
-	double average_node_A_Star_Algorithm = ((double)result_of_A_star) / 20.0;
-	double average_node_A_Star_Algorithm_with_Landmarks = ((double)result_of_A_star_landmark) / 20.0;
-	double average_distance_Dijkstra_Algorithm = distance_of_Dijkstra_Algorithm / 20.0;
-	double average_distance_A_Star_Algorithm = distance_of_A_Star_Algorithm / 20.0;
-	double average_distance_A_Star_Algorithm_with_Landmarks = distance_of_A_Star_Algorithm_with_Landmarks / 20.0;
-	double saving_on_nodes_1 = abs(average_node_A_Star_Algorithm - average_node_Dijkstra_Algorithm);
-	double saving_on_nodes_2 = abs(average_node_A_Star_Algorithm_with_Landmarks - average_node_Dijkstra_Algorithm);
-	double saving_on_distances_1 = abs(average_distance_A_Star_Algorithm - average_distance_Dijkstra_Algorithm);
-	double saving_on_distances_2 = abs(average_distance_A_Star_Algorithm_with_Landmarks - average_distance_Dijkstra_Algorithm);
-
-	ofstream out;
-	out.open("Second_Part_Savings.txt");
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "Saving on nodes" << endl;
-	out << "Given:" << endl;
-	out << "Dijkstra discovered an average of " << average_node_Dijkstra_Algorithm << " nodes." << endl;
-	out << "A* discovered an average of " << average_node_A_Star_Algorithm << " nodes." << endl;
-	out << "A* with landmarks discovered an average of " << average_node_A_Star_Algorithm_with_Landmarks << " nodes." << endl << endl;
-	out << "We can determine that: " << endl;
-	out << "When using A* algorithm instead of Dijkstra Algorithm, saving on nodes is " << saving_on_nodes_1 << " nodes." << endl;
-	out << "When using A* with landmark algorithm instead of Dijkstra Algorithm, saving on nodes is " << saving_on_nodes_2 << " nodes." << endl<< endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "Saving on distances" << endl;
-	out << "Given:" << endl;
-	out << "Dijkstra discovered an average of " << average_distance_Dijkstra_Algorithm << " meters." << endl;
-	out << "A* discovered an average of " << average_distance_A_Star_Algorithm << " meters." << endl;
-	out << "A* with landmarks discovered an average of " << average_distance_A_Star_Algorithm_with_Landmarks << " meters." << endl << endl;
-	out << "We can determine that: " << endl;
-	out << "When using A* algorithm instead of Dijkstra Algorithm, saving on nodes is " << saving_on_distances_1 << " meters." << endl;
-	out << "When using A* with landmark algorithm instead of Dijkstra Algorithm, saving on nodes is " << saving_on_distances_2 << " meters." << endl << endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "We can come to a conclusion that all these algorithms does not change the distance of shortest path, but the total number of vistied nodes." << endl;
-	out << "--------------------------------------------------------------------------------------------------------" << endl;
-	out << "THIS IS THE END OF THE PROJECT OF CMPT 307-D100: DATA STRUCTURES AND ALGORITHMS." << endl;
+	writeSavings("Second_Part_Savings.txt", seed, landmarks, queries, dijkstra, a_star, a_star_landmarks);
+	cout << "Finished " << NUM_OF_QUERIES << " queries with seed " << seed << ". See Second_Part_Savings.txt for the summary." << endl;
 	return 0;
 }

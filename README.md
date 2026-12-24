@@ -1,21 +1,67 @@
-# CMPT 307 Project
+# Improving Dijkstra's Algorithm
 
-## Introduction
-This is the introduction of my work of the program project of CMPT 307.
+This is my programming project of CMPT 307 (Data Structures and Algorithms) at Simon Fraser University. It compares three algorithms for finding the shortest path between two nodes of a road network, and measures how many nodes each of them has to visit:
 
-During this project, I first include several header files in the C++ library. 
+- **Dijkstra**, the baseline, which explores in every direction.
+- **A\***, which uses the straight line distance to the end node to search in the right direction.
+- **A\* with Landmarks**, which also uses precomputed shortest path distances to a few landmark nodes.
 
-And then, I make some preparations for reading and handling the data file of graph1000.txt, like defining the definition of graph which is significant in the project for later usage.
+All three always find the same shortest distance. The better the estimate, the fewer nodes are visited.
 
-After that, I implement the three kinds of algorithms, namely Dijkstra Algorithm, A* Algorithm as well as A* with Landmarks Algorithm to show the shortest path distance and the number of vertices visited each time when using one of these algorithms. The results will be stored in the files with names of “First_Part_XXX_Algorithm.txt”. The pseudocodes of these algorithms are commented in the cpp file, which are taken and inspired from the website: https://www.geeksforgeeks.org/dijkstras-algorithm-for-adjacency-list-representation-greedy-algo-8/ (for Dijkstra Algorithm) as well as the website of https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode (for A* Algorithm).
+## Results
 
-Then, I am able to execute the main function. I set up two variables showing the total nodes and distances for each algorithm, and then call each algorithm for each of 20 queries. Finally, I calculate the average of them by dividing the previous value by 20. As required in the instruction, I also calculate when on average, the savings on nodes and distances when using A* and Landmark Algorithms instead of Dijkstra Algorithm. The result will be stored in the file with name of “Second_Part_Savings.txt”.
+Average of 20 random queries on `graph1000.txt`, with seed 307:
 
-According to the result, it is clear that, as for the nodes, when using A* and Landmark Algorithms show significant decrease on the average nodes taken in the process compared to Dijkstra Algorithm. And of course, the shortest distances are all the same.
+| Algorithm | Visited nodes | Saving compared to Dijkstra |
+| --- | ---: | ---: |
+| Dijkstra | 482.50 | - |
+| A\* | 209.15 | 56.65% |
+| A\* with Landmarks | 95.10 | 80.29% |
 
-During the coding work of this project, I got inspired by the website: https://github.com/braeden-mulligan/cmpt307/blob/master/dijkstra.cpp, and some codes are modified from that website. And I would express my great appreciation to the author.
+## Usage
 
-This is the end of the introduction of the project.
+A compiler with C++11 support is required. Run the program in the folder that contains `graph1000.txt`:
+
+```bash
+c++ -std=c++11 -O2 project.cpp -o project
+./project 307
+```
+
+The argument is the seed of the random queries, and 307 reproduces the results above. Without it, the queries are different each time. The seed used is written to `Second_Part_Savings.txt`.
+
+Each run overwrites the four result files.
+
+## Files
+
+| File | Content |
+| --- | --- |
+| `project.cpp` | The program |
+| `graph1000.txt` | The input graph: the latitude and longitude of 1000 nodes, a blank line, and then the neighbors of each node |
+| `First_Part_Dijkstra_Algorithm_Result.txt` | Distance and number of visited nodes of each query, using Dijkstra |
+| `First_Part_A_Star_Algorithm_Result.txt` | The same, using A\* |
+| `First_Part_A_Star_Algorithm_with_Landmarks_Results.txt` | The same, using A\* with Landmarks |
+| `Second_Part_Savings.txt` | Average savings of the two improved algorithms |
+| `ProjectDetails.pptx` | The project instructions |
+| `Introduction of Project of CMPT 307.pdf` | The introduction submitted in 2019, which describes the original version of the program |
+
+## How it works
+
+The three algorithms share the same search with a binary heap. They only differ in `to_t(u)`, the estimate of the distance from a node `u` to the end node `t`. The search always continues with the node that has the smallest `dist(u) + to_t(u)`. The result is correct as long as the estimate never exceeds the real distance and satisfies the triangle inequality along every edge.
+
+| Algorithm | `to_t(u)` |
+| --- | --- |
+| Dijkstra | 0 |
+| A\* | Straight line distance from `u` to `t` |
+| A\* with Landmarks | The maximum of the straight line distance and <code>&#124;dist_z(u) - dist_z(t)&#124;</code> for each landmark `z` |
+
+- **Straight line distance.** The distance formula in the instructions scales the longitude differently for each pair of nodes, so it does not strictly satisfy the triangle inequality. The estimate uses the smallest scale of the whole map instead, which does. The lengths of the edges still follow the instructions.
+- **Landmarks.** `dist_z` holds the shortest path distances from a landmark `z` to all nodes, computed once before the queries. The program first collects 8 candidates that are far away from each other, and then keeps the 3 that improve the estimates the most on a sample of node pairs.
+
+## References
+
+- [Dijkstra's algorithm on GeeksforGeeks](https://www.geeksforgeeks.org/dijkstras-algorithm-for-adjacency-list-representation-greedy-algo-8/), for the pseudocode of Dijkstra
+- [A\* search algorithm on Wikipedia](https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode), for the pseudocode of A\*
+- [dijkstra.cpp by braeden-mulligan](https://github.com/braeden-mulligan/cmpt307/blob/master/dijkstra.cpp), which inspired this project and from which some of the code was modified. I would like to express my great appreciation to the author.
 
 ## License
 
