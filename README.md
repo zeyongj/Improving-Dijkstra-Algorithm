@@ -43,6 +43,7 @@ Each run overwrites the four result files.
 | `Second_Part_Savings.txt` | Average savings of the two improved algorithms |
 | `ProjectDetails.pptx` | The project instructions |
 | `Introduction of Project of CMPT 307.pdf` | The introduction submitted in 2019, which describes the original version of the program |
+| `2026-revisit/` | A research plan and pilot study on landmarks for changing traffic |
 
 ## How it works
 

@@ -1,0 +1,107 @@
+Average number of visited nodes per query, and 95% confidence interval over 16 replicates.
+
+1. Check of the model against real A* searches (counts per replicate)
+---------------------------------------------------------------------
+outside the predicted range                                        0.0  +- 0.0
+searches                                                        1000.0  +- 0.0
+wrong distance                                                     0.0  +- 0.0
+
+2. Objective of the selection, without traffic
+----------------------------------------------
+0 A* with the straight line only                                 187.8  +- 1.9
+0 Dijkstra                                                       502.3  +- 3.2
+exact optimum on training queries, k = 2                          94.3  +- 2.1
+greedy on training queries, k = 2                                 95.6  +- 2.7
+k = 1, a random                                                  146.4  +- 5.1
+k = 1, b farthest point                                          134.4  +- 1.3
+k = 1, c greedy, tightness                                       134.1  +- 1.4
+k = 1, d greedy, visited nodes                                   128.0  +- 1.6
+k = 2, a random                                                  128.3  +- 7.0
+k = 2, b farthest point                                          107.9  +- 0.9
+k = 2, c greedy, tightness                                        99.4  +- 1.1
+k = 2, d greedy, visited nodes                                    98.3  +- 1.3
+k = 3, a random                                                  111.9  +- 4.7
+k = 3, b farthest point                                           96.9  +- 0.9
+k = 3, c greedy, tightness                                        84.7  +- 1.8
+k = 3, d greedy, visited nodes                                    82.4  +- 1.0
+k = 6, a random                                                   88.2  +- 4.6
+k = 6, b farthest point                                           73.8  +- 0.7
+k = 6, c greedy, tightness                                        58.5  +- 0.8
+k = 6, d greedy, visited nodes                                    58.3  +- 0.7
+
+3. Number of training queries, without traffic, k = 3
+-----------------------------------------------------
+   10 queries                                                     96.8  +- 4.8
+   30 queries                                                     87.3  +- 1.8
+  100 queries                                                     83.7  +- 1.3
+  300 queries                                                     82.9  +- 1.3
+ 1000 queries                                                     83.0  +- 1.1
+
+4. Selection with traffic
+-------------------------
+0 A* with the exact free flow distance                           149.0  +- 7.3
+0 A* with the straight line only                                 275.4  +- 4.6
+0 Dijkstra                                                       500.7  +- 2.1
+k = 3, a chosen for free flow                                    200.7  +- 6.4
+k = 3, b chosen for traffic                                      201.2  +- 6.8
+k = 3, c chosen for traffic, several reference metrics           203.0  +- 6.3
+k = 3, d as a, but distances recomputed for every scenario        93.0  +- 1.0
+k = 3, difference b - a                                            0.5  +- 1.1
+k = 3, difference c - a                                            2.3  +- 2.8
+k = 3, only evening: a                                           269.7  +- 6.3
+k = 3, only evening: c                                           256.1  +- 11.0
+k = 3, only incident: a                                          215.1  +- 14.0
+k = 3, only incident: c                                          231.3  +- 13.6
+k = 3, only morning: a                                           287.3  +- 8.9
+k = 3, only morning: c                                           269.3  +- 14.5
+k = 3, only off-peak: a                                          105.2  +- 1.5
+k = 3, only off-peak: c                                          126.7  +- 6.2
+k = 6, a chosen for free flow                                    180.9  +- 6.8
+k = 6, b chosen for traffic                                      180.5  +- 6.9
+k = 6, c chosen for traffic, several reference metrics           177.6  +- 6.4
+k = 6, d as a, but distances recomputed for every scenario        64.0  +- 1.0
+k = 6, difference b - a                                           -0.3  +- 0.6
+k = 6, difference c - a                                           -3.2  +- 3.2
+k = 6, only evening: a                                           252.4  +- 6.6
+k = 6, only evening: c                                           220.5  +- 10.5
+k = 6, only incident: a                                          195.5  +- 14.3
+k = 6, only incident: c                                          214.6  +- 15.0
+k = 6, only morning: a                                           270.5  +- 9.2
+k = 6, only morning: c                                           241.9  +- 13.3
+k = 6, only off-peak: a                                           81.9  +- 1.1
+k = 6, only off-peak: c                                          105.4  +- 4.3
+
+5. Forecast distances with traffic, k = 3
+-----------------------------------------
+0 A* with the exact free flow distance                           148.3  +- 7.7
+0 A* with the straight line only                                 274.6  +- 5.1
+0 Dijkstra                                                       498.8  +- 2.3
+a free flow distances                                            199.9  +- 7.3
+b forecast distances, scaled down                                162.3  +- 4.9
+c forecast distances, repaired                                   117.4  +- 5.3
+d distances recomputed for every scenario                         93.5  +- 1.2
+forecast lowered to  70%: nodes changed (%)                        1.9  +- 1.0
+forecast lowered to  70%: visited nodes                          219.6  +- 4.6
+forecast lowered to  80%: nodes changed (%)                        5.7  +- 1.8
+forecast lowered to  80%: visited nodes                          190.0  +- 5.5
+forecast lowered to  90%: nodes changed (%)                       11.8  +- 3.0
+forecast lowered to  90%: visited nodes                          154.0  +- 5.8
+forecast lowered to  95%: nodes changed (%)                       22.1  +- 3.4
+forecast lowered to  95%: visited nodes                          135.3  +- 5.7
+forecast lowered to 100%: nodes changed (%)                       77.4  +- 2.5
+forecast lowered to 100%: visited nodes                          117.4  +- 5.3
+labels with a larger error after the repair                        0.0  +- 0.0
+only evening: a free flow distances                              274.5  +- 5.7
+only evening: b forecast distances, scaled down                  196.0  +- 6.7
+only evening: c forecast distances, repaired                     131.8  +- 8.2
+only incident: a free flow distances                             213.5  +- 25.7
+only incident: b forecast distances, scaled down                 217.3  +- 25.7
+only incident: c forecast distances, repaired                    199.0  +- 27.2
+only morning: a free flow distances                              286.7  +- 6.4
+only morning: b forecast distances, scaled down                  194.7  +- 7.2
+only morning: c forecast distances, repaired                     123.0  +- 10.9
+only off-peak: a free flow distances                             104.9  +- 1.1
+only off-peak: b forecast distances, scaled down                 111.0  +- 1.5
+only off-peak: c forecast distances, repaired                     85.5  +- 1.0
+wrong distance                                                     0.0  +- 0.0
+
